@@ -380,7 +380,7 @@ export function InteractiveMenu({ onClose, screenId }: { onClose: () => void, sc
                     }));
                   
                   // Combine and sort
-                  const combinedSchedule = [...scheduleList, ...contentEvents].sort((a, b) => {
+                  const combinedSchedule: (ScheduleEvent & { imageUrl?: string })[] = [...scheduleList, ...contentEvents].sort((a, b) => {
                     if (a.date !== b.date) return a.date.localeCompare(b.date);
                     if (a.startTime === "All Day") return -1; // All Day events go first
                     if (b.startTime === "All Day") return 1;
