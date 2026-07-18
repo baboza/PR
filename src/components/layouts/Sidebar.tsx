@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSettings } from "@/components/providers/SettingsProvider";
 import { cn } from "@/lib/utils";
 import { 
   LayoutDashboard, 
@@ -9,9 +10,13 @@ import {
   Images, 
   Settings, 
   Megaphone,
+  Type,
   Building2,
   BarChart3,
-  UserRoundSearch
+  UserRoundSearch,
+  Map,
+  CalendarDays,
+  Users
 } from "lucide-react";
 
 const navigation = [
@@ -19,7 +24,11 @@ const navigation = [
   { name: "Screens", href: "/dashboard/screens", icon: MonitorPlay },
   { name: "Contents", href: "/dashboard/contents", icon: Images },
   { name: "Directory", href: "/dashboard/directory", icon: UserRoundSearch },
-  { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
+  { name: "Campus Map", href: "/dashboard/map", icon: Map },
+  { name: "Schedules", href: "/dashboard/schedule", icon: CalendarDays },
+  { name: "Voice Broadcasts", href: "/dashboard/announcements", icon: Megaphone },
+  { name: "Ticker Tape", href: "/dashboard/ticker", icon: Type },
+  { name: "Users", href: "/dashboard/users", icon: Users },
   { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { name: "Organization", href: "/dashboard/organization", icon: Building2 },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
@@ -27,10 +36,14 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { settings } = useSettings();
 
   return (
     <div className="hidden border-r border-slate-800 bg-slate-900/50 md:block md:w-64 lg:w-72 flex-col">
-      <div className="flex h-16 items-center border-b border-slate-800 px-6 bg-slate-900">
+      <div className="flex h-16 items-center border-b border-slate-800 px-6 bg-slate-900 gap-3">
+        {settings?.logoUrl ? (
+          <img src={settings.logoUrl} alt="Logo" className="w-8 h-8 object-contain" />
+        ) : null}
         <div className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-brand-400">
           Smart PR
         </div>

@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getScreens } from "@/lib/api/screens";
 import { getContents } from "@/lib/api/contents";
-import { getAnnouncements } from "@/lib/api/announcements";
+import { getVoiceAnnouncements, getTickerAnnouncements } from "@/lib/api/announcements";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Monitor, Image as ImageIcon, Megaphone, Activity, Clock } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function DashboardOverviewPage() {
-  const { tenantId, user } = useAuth();
+  const { tenantId, user, loading: authLoading } = useAuth();
   
   const [stats, setStats] = useState({
     screens: 0,
@@ -24,14 +24,21 @@ export default function DashboardOverviewPage() {
 
   useEffect(() => {
     const loadStats = async () => {
-      if (!tenantId) return;
+      if (authLoading) return; // Wait for auth to finish
+      
+      if (!tenantId) {
+        setLoading(false);
+        return;
+      }
 
       try {
-        const [screens, contents, announcements] = await Promise.all([
+        const [screens, contents, voiceAnnouncements, tickerAnnouncements] = await Promise.all([
           getScreens(tenantId),
           getContents(tenantId),
-          getAnnouncements(tenantId),
+          getVoiceAnnouncements(tenantId),
+          getTickerAnnouncements(tenantId)
         ]);
+        const announcements = [...voiceAnnouncements, ...tickerAnnouncements];
 
         setStats({
           screens: screens.length,
@@ -58,7 +65,7 @@ export default function DashboardOverviewPage() {
     };
 
     loadStats();
-  }, [tenantId]);
+  }, [tenantId, authLoading]);
 
   const containerVariants = {
     hidden: { opacity: 0 },

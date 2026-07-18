@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { SignagePlayer } from "@/components/kiosk/SignagePlayer";
 import { InteractiveMenu } from "@/components/kiosk/InteractiveMenu";
 import { VoicePlayer } from "@/components/kiosk/VoicePlayer";
+import { TickerTape } from "@/components/kiosk/TickerTape";
 import { AnimatePresence, motion } from "framer-motion";
 import { useParams } from "next/navigation";
 import { updateScreenHeartbeat } from "@/lib/api/screens";
@@ -38,6 +39,36 @@ export default function ScreenPage() {
     return () => clearInterval(intervalId);
   }, [screenId]);
 
+  // Dynamic Responsive Scaling for Kiosk mode (Method 2: Root font-size scaling)
+  // This ensures perfect proportionality on giant 65" or 98" 4K displays.
+  useEffect(() => {
+    const handleResize = () => {
+      // Base design width is 1920px (1080p).
+      // Standard tailwind 1rem = 16px.
+      // We calculate a scale factor based on the actual screen width.
+      const baseWidth = 1920;
+      const scaleFactor = window.innerWidth / baseWidth;
+      
+      // Calculate new base font size
+      const newFontSize = 16 * scaleFactor;
+      
+      // Apply to root HTML element
+      document.documentElement.style.fontSize = `${newFontSize}px`;
+    };
+
+    // Run on mount
+    handleResize();
+    
+    // Run on window resize
+    window.addEventListener("resize", handleResize);
+    
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      // Reset to default on unmount (so Admin dashboard is not affected)
+      document.documentElement.style.fontSize = "";
+    };
+  }, []);
+
   // Handle any touch on the screen
   const handleTouch = () => {
     if (mode === "signage") {
@@ -62,21 +93,9 @@ export default function ScreenPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
             transition={{ duration: 0.8 }}
-            className="absolute inset-0 w-full h-full"
+            className="absolute top-0 left-0 right-0 bottom-16"
           >
             <SignagePlayer screenId={screenId} />
-            
-            {/* Touch to start overlay hint */}
-            <div className="absolute bottom-8 left-0 right-0 flex justify-center pointer-events-none">
-              <motion.div 
-                animate={{ y: [0, -10, 0] }}
-                transition={{ repeat: Infinity, duration: 2 }}
-                className="px-6 py-3 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white/80 font-medium tracking-wide flex items-center shadow-2xl"
-              >
-                <span className="mr-2 text-xl animate-pulse">👆</span> 
-                Touch screen to interact
-              </motion.div>
-            </div>
           </motion.div>
         ) : (
           <motion.div
@@ -85,12 +104,15 @@ export default function ScreenPage() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, type: "spring", bounce: 0.2 }}
-            className="absolute inset-0 w-full h-full z-50"
+            className="absolute top-0 left-0 right-0 bottom-16 z-50"
           >
-            <InteractiveMenu onClose={() => setMode("signage")} />
+            <InteractiveMenu onClose={() => setMode("signage")} screenId={screenId} />
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Global Ticker Tape */}
+      <TickerTape tenantId={DEMO_TENANT_ID} />
     </main>
   );
 }

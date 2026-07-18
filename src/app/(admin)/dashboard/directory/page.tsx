@@ -28,7 +28,10 @@ export default function DirectoryPage() {
   
   // Form state
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [position, setPosition] = useState("");
+  const [positionEn, setPositionEn] = useState("");
+  const [cvUrl, setCvUrl] = useState("");
   const [departments, setDepartments] = useState<string[]>([]);
   const [file, setFile] = useState<File | null>(null);
 
@@ -49,7 +52,10 @@ export default function DirectoryPage() {
   const openEditModal = (member: DirectoryMember) => {
     setEditingId(member.id);
     setName(member.name);
+    setNameEn(member.nameEn || "");
     setPosition(member.position);
+    setPositionEn(member.positionEn || "");
+    setCvUrl(member.cvUrl || "");
     
     let memberDepts: string[] = [];
     if (member.departments && member.departments.length > 0) {
@@ -93,13 +99,16 @@ export default function DirectoryPage() {
       const finalDepartments = departments.length > 0 ? departments : ["อื่นๆ"];
 
       if (editingId) {
-        const updateData: any = { name, position, departments: finalDepartments };
+        const updateData: any = { name, nameEn, position, positionEn, cvUrl, departments: finalDepartments };
         if (imageUrl) updateData.imageUrl = imageUrl;
         await updateDirectoryMember(editingId, updateData);
       } else {
         await addDirectoryMember(targetTenant, {
           name,
+          nameEn,
           position,
+          positionEn,
+          cvUrl,
           departments: finalDepartments,
           imageUrl,
           order: members.length + 1
@@ -108,7 +117,7 @@ export default function DirectoryPage() {
       
       setIsModalOpen(false);
       setEditingId(null);
-      setName(""); setPosition(""); setDepartments([]); setFile(null);
+      setName(""); setNameEn(""); setPosition(""); setPositionEn(""); setCvUrl(""); setDepartments([]); setFile(null);
       await loadMembers();
     } catch (error) {
       console.error(error);
@@ -171,7 +180,7 @@ export default function DirectoryPage() {
           <h1 className="text-2xl font-bold tracking-tight text-white">Executive Directory</h1>
           <p className="text-sm text-slate-400">Manage profiles for the interactive kiosk directory.</p>
         </div>
-        <Button onClick={() => { setEditingId(null); setName(""); setPosition(""); setDepartments([]); setFile(null); setIsModalOpen(true); }} className="bg-brand-500 hover:bg-brand-600 text-white">
+        <Button onClick={() => { setEditingId(null); setName(""); setNameEn(""); setPosition(""); setPositionEn(""); setCvUrl(""); setDepartments([]); setFile(null); setIsModalOpen(true); }} className="bg-brand-500 hover:bg-brand-600 text-white">
           <Plus className="w-4 h-4 mr-2" /> Add Member
         </Button>
       </div>
@@ -220,7 +229,9 @@ export default function DirectoryPage() {
                       )}
                     </div>
                     <h3 className="font-semibold text-white truncate pointer-events-none">{member.name}</h3>
+                    {member.nameEn && <h4 className="text-xs text-slate-400 truncate pointer-events-none">{member.nameEn}</h4>}
                     <p className="text-brand-400 text-sm mt-1 truncate pointer-events-none">{member.position}</p>
+                    {member.positionEn && <p className="text-xs text-brand-400/70 truncate pointer-events-none">{member.positionEn}</p>}
                   </Reorder.Item>
                 ))}
               </Reorder.Group>
@@ -246,14 +257,31 @@ export default function DirectoryPage() {
               </div>
               <form onSubmit={handleSubmit} className="p-6 space-y-6">
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" value={name} onChange={e => setName(e.target.value)} required className="bg-slate-950 border-slate-800" placeholder="e.g. Assoc. Prof. Dr. John Doe" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Full Name (TH) *</Label>
+                      <Input id="name" value={name} onChange={e => setName(e.target.value)} required className="bg-slate-950 border-slate-800" placeholder="e.g. รศ.ดร. จอห์น โด" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="nameEn">Full Name (EN)</Label>
+                      <Input id="nameEn" value={nameEn} onChange={e => setNameEn(e.target.value)} className="bg-slate-950 border-slate-800" placeholder="e.g. Assoc. Prof. Dr. John Doe" />
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="position">Position (TH) *</Label>
+                      <Input id="position" value={position} onChange={e => setPosition(e.target.value)} required className="bg-slate-950 border-slate-800" placeholder="e.g. คณบดี" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="positionEn">Position (EN)</Label>
+                      <Input id="positionEn" value={positionEn} onChange={e => setPositionEn(e.target.value)} className="bg-slate-950 border-slate-800" placeholder="e.g. Dean of Music" />
+                    </div>
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="position">Position / Title</Label>
-                    <Input id="position" value={position} onChange={e => setPosition(e.target.value)} required className="bg-slate-950 border-slate-800" placeholder="e.g. Dean of Music" />
+                    <Label htmlFor="cvUrl">CV URL</Label>
+                    <Input id="cvUrl" value={cvUrl} onChange={e => setCvUrl(e.target.value)} className="bg-slate-950 border-slate-800" placeholder="e.g. https://example.com/cv.pdf" />
                   </div>
 
                   <div className="space-y-3">

@@ -50,6 +50,7 @@ export async function getContents(tenantId: string): Promise<Content[]> {
         showOnSlide: data.showOnSlide !== undefined ? data.showOnSlide : true,
         eventDate: data.eventDate,
         tags: data.tags || [],
+        order: data.order,
         textBody: data.textBody,
         createdAt: createdAtStr,
       } as Content;
@@ -85,6 +86,7 @@ export function subscribeToContents(tenantId: string, callback: (contents: Conte
         showOnSlide: data.showOnSlide !== undefined ? data.showOnSlide : true,
         eventDate: data.eventDate,
         tags: data.tags || [],
+        order: data.order,
         textBody: data.textBody,
         createdAt: createdAtStr,
       } as Content;

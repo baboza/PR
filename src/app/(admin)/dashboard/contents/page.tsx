@@ -22,18 +22,19 @@ export default function ContentsPage() {
   
   // Form state
   const [title, setTitle] = useState("");
-  const [type, setType] = useState<"image"|"video"|"news"|"poster">("poster");
+  const [type, setType] = useState<"image"|"video"|"news"|"poster"|"embed">("poster");
   const [duration, setDuration] = useState("10");
   const [textBody, setTextBody] = useState("");
   const [showOnSlide, setShowOnSlide] = useState(true);
   const [eventDate, setEventDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [externalUrl, setExternalUrl] = useState("");
 
   const loadContents = async () => {
     const targetTenant = tenantId || "t-msu-music";
     const data = await getContents(targetTenant);
     if (data.length > 0) {
-      setContents(data);
+      setContents(data.sort((a, b) => (a.order || 0) - (b.order || 0)));
     }
   };
 
@@ -50,6 +51,7 @@ export default function ContentsPage() {
     setShowOnSlide(true);
     setEventDate("");
     setFile(null);
+    setExternalUrl("");
     setIsModalOpen(true);
   };
 
@@ -62,6 +64,7 @@ export default function ContentsPage() {
     setShowOnSlide(content.showOnSlide !== undefined ? content.showOnSlide : true);
     setEventDate(content.eventDate || "");
     setFile(null); // Keep original if no new file is selected
+    setExternalUrl(content.type === "embed" ? content.url : "");
     setIsModalOpen(true);
   };
 
@@ -86,17 +89,40 @@ export default function ContentsPage() {
     }
   };
 
+  const handleReorder = async (newOrder: Content[]) => {
+    setContents(newOrder); // Optimistic UI update
+    
+    // Save all updated orders
+    const updates = newOrder.map((content, index) => {
+      if (content.order !== index) {
+        return updateContent(content.id, { order: index });
+      }
+      return null;
+    }).filter(Boolean);
+    
+    try {
+      if (updates.length > 0) {
+        await Promise.all(updates);
+      }
+    } catch (error) {
+      console.error("Failed to reorder contents", error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetTenant = tenantId || "t-msu-music";
     
-    // For add, file is required. For edit, it's optional.
-    if (!editingId && !file) return;
+    // For add, file is required (unless embed). For edit, it's optional.
+    if (!editingId && !file && type !== "embed") return;
+    if (type === "embed" && !externalUrl) return;
     
     setIsSubmitting(true);
     try {
       let fileUrl = "";
-      if (file) {
+      if (type === "embed") {
+        fileUrl = externalUrl;
+      } else if (file) {
         fileUrl = await uploadContentFile(targetTenant, file);
       }
       
@@ -125,6 +151,7 @@ export default function ContentsPage() {
       if (editingId) {
         await updateContent(editingId, contentData);
       } else {
+        contentData.order = contents.length;
         await addContent(targetTenant, contentData);
       }
       
@@ -158,6 +185,7 @@ export default function ContentsPage() {
         contents={contents} 
         onEdit={openEditModal}
         onDelete={confirmDelete}
+        onReorder={handleReorder}
       />
 
       {/* Delete Confirmation Modal */}
@@ -219,6 +247,7 @@ export default function ContentsPage() {
                       <option value="poster">Poster (Image)</option>
                       <option value="video">Video</option>
                       <option value="news">News Article</option>
+                      <option value="embed">Public Link (YouTube/Canva)</option>
                     </select>
                   </div>
                   <div className="space-y-2">
@@ -261,15 +290,22 @@ export default function ContentsPage() {
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="file">{type === "news" ? "Cover Image" : "Media File"}</Label>
-                  <Input id="file" type="file" onChange={e => setFile(e.target.files?.[0] || null)} required={!editingId} className="bg-slate-950 border-slate-800 file:text-white" accept={type === "news" || type === "poster" || type === "image" ? "image/*" : "video/*"} />
-                  {editingId && <p className="text-xs text-slate-500 mt-1">Leave empty to keep existing file.</p>}
-                </div>
+                {type === "embed" ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="externalUrl">Public Link URL</Label>
+                    <Input id="externalUrl" type="url" placeholder="https://..." value={externalUrl} onChange={e => setExternalUrl(e.target.value)} required className="bg-slate-950 border-slate-800 text-white" />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="file">{type === "news" ? "Cover Image" : "Media File"}</Label>
+                    <Input id="file" type="file" onChange={e => setFile(e.target.files?.[0] || null)} required={!editingId} className="bg-slate-950 border-slate-800 file:text-white" accept={type === "news" || type === "poster" || type === "image" ? "image/*" : "video/*"} />
+                    {editingId && <p className="text-xs text-slate-500 mt-1">Leave empty to keep existing file.</p>}
+                  </div>
+                )}
 
                 <div className="pt-4 flex justify-end gap-3">
                   <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={isSubmitting || (!editingId && !file)} className="bg-brand-500 hover:bg-brand-600 text-white">
+                  <Button type="submit" disabled={isSubmitting || (!editingId && !file && type !== "embed") || (type === "embed" && !externalUrl)} className="bg-brand-500 hover:bg-brand-600 text-white">
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {editingId ? "Save Changes" : "Upload & Save"}
                   </Button>

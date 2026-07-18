@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Announcement } from "@/features/announcement/schema";
-import { addAnnouncement, getAnnouncements } from "@/lib/api/announcements";
+import { addVoiceAnnouncement, getVoiceAnnouncements } from "@/lib/api/announcements";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Megaphone, Loader2 } from "lucide-react";
+import { Megaphone, Loader2, Mic, RefreshCw, Play } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function AnnouncementsPage() {
@@ -19,7 +19,7 @@ export default function AnnouncementsPage() {
 
   const loadData = async () => {
     if (!tenantId) return;
-    const data = await getAnnouncements(tenantId);
+    const data = await getVoiceAnnouncements(tenantId);
     setAnnouncements(data);
   };
 
@@ -30,28 +30,111 @@ export default function AnnouncementsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetTenant = tenantId || "t-msu-music"; // Fallback if not logged in
-    if (!text.trim()) return;
+    await sendAnnouncement(text, priority);
+  };
+
+  const handleResend = async (resendText: string, resendPriority: "normal"|"emergency") => {
+    // Optionally set it to the form so user sees it
+    setText(resendText);
+    setPriority(resendPriority);
+    await sendAnnouncement(resendText, resendPriority);
+  };
+
+  const sendAnnouncement = async (announcementText: string, announcementPriority: "normal"|"emergency") => {
+    const targetTenant = tenantId || "t-msu-music";
+    if (!announcementText.trim()) return;
     
     setIsSubmitting(true);
     try {
-      await addAnnouncement(targetTenant, { text, priority, targetScreenId: "" });
+      await addVoiceAnnouncement(targetTenant, { text: announcementText, priority: announcementPriority, targetScreenId: "" });
       setText("");
       setPriority("normal");
-      await loadData(); // refresh
+      await loadData();
     } catch (error) {
-      alert("Failed to send announcement. Please check your Firebase Firestore permissions.");
+      alert("Failed to send announcement.");
       console.error(error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleTestVoice = async () => {
+    if (!text.trim()) {
+      alert("Please enter some text to test.");
+      return;
+    }
+
+    // Play chime
+    try {
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioContext) {
+        const ctx = new AudioContext();
+        const playNote = (freq: number, startTime: number) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+          gain.gain.setValueAtTime(0, ctx.currentTime + startTime);
+          gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + startTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + startTime + 1.0);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + startTime);
+          osc.stop(ctx.currentTime + startTime + 1.0);
+        };
+        playNote(783.99, 0);
+        playNote(659.25, 0.4);
+        playNote(523.25, 0.8);
+        await new Promise(resolve => setTimeout(resolve, 1800));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    let playCount = 0;
+    const playText = async () => {
+      try {
+        const response = await fetch(`/api/tts?text=${encodeURIComponent(text)}&t=${Date.now()}`);
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(errText);
+        }
+        
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          playCount++;
+          if (playCount < 2) {
+            setTimeout(() => playText(), 1000);
+          }
+        };
+
+        audio.onerror = (e) => {
+          console.error("Audio playback error", e);
+          URL.revokeObjectURL(url);
+        };
+        
+        await audio.play();
+      } catch (err: any) {
+        console.error("Failed to play test TTS", err);
+        alert(`เกิดข้อผิดพลาดจากเซิร์ฟเวอร์: ${err.message}`);
+      }
+    };
+
+    playText();
+  };
+
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Live Announcements</h1>
-        <p className="text-sm text-slate-400">Broadcast text-to-speech messages directly to screens.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <Mic className="w-6 h-6 text-brand-400" />
+          Voice Broadcasts
+        </h1>
+        <p className="text-sm text-slate-400">Broadcast text-to-speech messages directly to Kiosk speakers.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -87,9 +170,14 @@ export default function AnnouncementsPage() {
                   <option value="emergency">Emergency (Interrupts instantly)</option>
                 </select>
               </div>
-              <Button type="submit" disabled={isSubmitting || !text.trim()} className="w-full bg-emerald-500 hover:bg-emerald-600 text-white">
-                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Broadcast Now"}
-              </Button>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={handleTestVoice} className="w-1/3 bg-slate-900 border-slate-700 text-slate-300 hover:text-white">
+                  <Play className="mr-2 h-4 w-4" /> Test Local
+                </Button>
+                <Button type="submit" disabled={isSubmitting || !text.trim()} className="w-2/3 bg-emerald-500 hover:bg-emerald-600 text-white">
+                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Broadcast to Kiosk"}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -114,6 +202,16 @@ export default function AnnouncementsPage() {
                     <span className={`text-xs font-semibold ${item.status === 'played' ? 'text-emerald-500' : 'text-amber-500'}`}>
                       {item.status.toUpperCase()}
                     </span>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleResend(item.text, item.priority as any)}
+                      disabled={isSubmitting}
+                      className="mt-2 h-7 text-xs bg-transparent border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
+                    >
+                      <RefreshCw className="w-3 h-3 mr-1" />
+                      Resend
+                    </Button>
                   </div>
                 </div>
               ))}

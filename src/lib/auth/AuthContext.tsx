@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { auth, googleProvider, signInWithPopup, signOut as firebaseSignOut } from "@/lib/firebase/client";
+import { getUserByEmail } from "@/lib/api/users";
 
 interface AuthContextType {
   user: User | null;
@@ -32,16 +33,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       try {
         setUser(currentUser);
-        if (currentUser) {
-          // Hardcode admin mapping for the specific user
-          if (currentUser.email === "jirawat.s@msu.ac.th") {
+        if (currentUser && currentUser.email) {
+          const dbUser = await getUserByEmail(currentUser.email);
+          
+          if (dbUser && dbUser.status === "active") {
+            setTenantId(dbUser.tenantId || null);
+            setRole(dbUser.role);
+          } else if (currentUser.email === "jirawat.s@msu.ac.th") {
+            // Hardcode fallback admin mapping
             setTenantId("t-msu-music");
             setRole("System_Admin");
           } else {
-            // If other users log in, we could try to read custom claims or assign a default
-            const tokenResult = await currentUser.getIdTokenResult();
-            setTenantId((tokenResult.claims.tenantId as string) || null);
-            setRole((tokenResult.claims.role as string) || "Guest");
+            // Unregistered or inactive user
+            setTenantId(null);
+            setRole("Guest");
           }
         } else {
           setTenantId(null);

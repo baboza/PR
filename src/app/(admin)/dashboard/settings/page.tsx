@@ -6,11 +6,19 @@ import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
 import { uploadContentFile } from "@/lib/api/contents";
 import { getSettings, saveSettings } from "@/lib/api/settings";
+import { useSettings } from "@/components/providers/SettingsProvider";
 
 export default function SettingsPage() {
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [fallbackMediaUrl, setFallbackMediaUrl] = useState<string | null>(null);
+  const [mapImageUrl, setMapImageUrl] = useState<string | null>(null);
+  
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fallbackInputRef = useRef<HTMLInputElement>(null);
+  const mapInputRef = useRef<HTMLInputElement>(null);
+  
+  const { refreshSettings } = useSettings();
 
   const [primaryColor, setPrimaryColor] = useState("#10b981");
   const [idleTimeout, setIdleTimeout] = useState("60");
@@ -25,6 +33,8 @@ export default function SettingsPage() {
       setPrimaryColor(data.primaryColor);
       setIdleTimeout(data.idleTimeout.toString());
       setLogoUrl(data.logoUrl);
+      setFallbackMediaUrl(data.fallbackMediaUrl);
+      setMapImageUrl(data.mapImageUrl);
       setIsLoading(false);
     }
     loadData();
@@ -36,8 +46,11 @@ export default function SettingsPage() {
       await saveSettings(tenantId, {
         primaryColor,
         idleTimeout: parseInt(idleTimeout) || 60,
-        logoUrl
+        logoUrl,
+        fallbackMediaUrl,
+        mapImageUrl
       });
+      await refreshSettings();
       alert("Settings saved successfully!");
     } catch (error) {
       console.error(error);
@@ -60,9 +73,41 @@ export default function SettingsPage() {
       alert("Failed to upload logo");
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleFallbackUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadContentFile(tenantId, file);
+      setFallbackMediaUrl(url);
+    } catch (error) {
+      console.error("Failed to upload fallback media:", error);
+      alert("Failed to upload fallback media");
+    } finally {
+      setIsUploading(false);
+      if (fallbackInputRef.current) fallbackInputRef.current.value = "";
+    }
+  };
+
+  const handleMapUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadContentFile(tenantId, file);
+      setMapImageUrl(url);
+    } catch (error) {
+      console.error("Failed to upload map image:", error);
+      alert("Failed to upload map image");
+    } finally {
+      setIsUploading(false);
+      if (mapInputRef.current) mapInputRef.current.value = "";
     }
   };
 
@@ -161,6 +206,45 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Campus Map Integration */}
+        <div className="bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
+          <div className="border-b border-slate-800 p-4 bg-slate-900/80 flex items-center gap-3">
+            <Monitor className="w-5 h-5 text-orange-400" />
+            <h2 className="font-semibold text-white">Campus Map (Interactive Menu)</h2>
+          </div>
+          <div className="p-6 space-y-4">
+            <p className="text-sm text-slate-400 mb-4">
+              Upload a high-resolution image of your campus map to display in the interactive menu.
+            </p>
+            <div className="flex items-center gap-4">
+              <div className="w-32 h-20 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden">
+                {mapImageUrl ? (
+                  <img src={mapImageUrl} alt="Campus Map" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs text-slate-500">No Map</span>
+                )}
+              </div>
+              <div>
+                <input 
+                  type="file" 
+                  ref={mapInputRef} 
+                  className="hidden" 
+                  accept="image/*"
+                  onChange={handleMapUpload}
+                />
+                <Button 
+                  variant="outline" 
+                  className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
+                  onClick={() => mapInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? "Uploading..." : "Upload Map"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
         
         {/* Device Management */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
@@ -172,10 +256,30 @@ export default function SettingsPage() {
             <p className="text-sm text-slate-400 mb-4">
               This media will be played if there are no active contents in the playlist or if the network drops.
             </p>
-            <div className="h-32 rounded-lg border-2 border-dashed border-slate-700 bg-slate-900/50 flex flex-col items-center justify-center text-slate-500 hover:text-slate-300 hover:border-slate-500 transition-colors cursor-pointer">
-              <Monitor className="w-8 h-8 mb-2 opacity-50" />
-              <span className="text-sm font-medium">Click to upload fallback video/image</span>
-            </div>
+            {fallbackMediaUrl ? (
+              <div className="relative h-48 rounded-lg overflow-hidden border border-slate-700">
+                {fallbackMediaUrl.includes('.mp4') ? (
+                  <video src={fallbackMediaUrl} className="w-full h-full object-cover" controls />
+                ) : (
+                  <img src={fallbackMediaUrl} alt="Fallback" className="w-full h-full object-cover" />
+                )}
+                <div className="absolute top-2 right-2 flex gap-2">
+                  <Button variant="destructive" size="sm" onClick={() => setFallbackMediaUrl(null)}>Remove</Button>
+                </div>
+              </div>
+            ) : (
+              <div onClick={() => fallbackInputRef.current?.click()} className="h-32 rounded-lg border-2 border-dashed border-slate-700 bg-slate-900/50 flex flex-col items-center justify-center text-slate-500 hover:text-slate-300 hover:border-slate-500 transition-colors cursor-pointer">
+                <Monitor className="w-8 h-8 mb-2 opacity-50" />
+                <span className="text-sm font-medium">Click to upload fallback video/image</span>
+              </div>
+            )}
+            <input 
+              type="file" 
+              ref={fallbackInputRef} 
+              className="hidden" 
+              accept="image/*,video/*"
+              onChange={handleFallbackUpload}
+            />
           </div>
         </div>
       </div>

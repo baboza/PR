@@ -3,13 +3,14 @@ import { z } from "zod";
 export const contentSchema = z.object({
   id: z.string(),
   title: z.string().min(1, "Title is required"),
-  type: z.enum(["image", "video", "news", "poster"]),
+  type: z.enum(["image", "video", "news", "poster", "embed"]),
   url: z.string().url(),
   textBody: z.string().optional(),
   duration: z.number().min(1).optional(),
   showOnSlide: z.boolean().optional(),
   eventDate: z.string().optional(),
   tags: z.array(z.string()),
+  order: z.number().optional(),
   createdAt: z.string(),
 });
 

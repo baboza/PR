@@ -6,6 +6,7 @@ export interface SystemSettings {
   primaryColor: string;
   logoUrl: string | null;
   fallbackMediaUrl: string | null;
+  mapImageUrl: string | null;
 }
 
 const DEFAULT_SETTINGS: SystemSettings = {
@@ -13,6 +14,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
   primaryColor: "#10b981",
   logoUrl: null,
   fallbackMediaUrl: null,
+  mapImageUrl: null,
 };
 
 export async function getSettings(tenantId: string): Promise<SystemSettings> {
