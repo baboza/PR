@@ -32,8 +32,8 @@ export default function AnalyticsPage() {
         // Calculate active screens (heartbeat in last 5 minutes)
         const fiveMinsAgo = Date.now() - 5 * 60 * 1000;
         const activeCount = screens.filter(s => {
-          if (!s.lastHeartbeat) return false;
-          const hbDate = new Date(s.lastHeartbeat).getTime();
+          if (!s.lastSeen) return false;
+          const hbDate = new Date(s.lastSeen).getTime();
           return hbDate > fiveMinsAgo;
         }).length;
 
