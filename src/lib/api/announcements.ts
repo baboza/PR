@@ -104,13 +104,13 @@ export async function getTickerAnnouncements(tenantId: string): Promise<Announce
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
       
     return filteredDocs;
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error getting ticker announcements: ", error);
     return [{
       id: "error-doc",
       tenantId: tenantId,
       type: "ticker",
-      text: "ERROR: " + error.message,
+      text: "ERROR: " + (error as Error).message,
       priority: "emergency",
       status: "active",
       createdAt: new Date().toISOString()
@@ -177,13 +177,13 @@ export function subscribeToActiveTickerAnnouncements(
     
     console.log("Ticker active items:", filteredAndSorted.length);
     callback(filteredAndSorted);
-  }, (error: any) => {
+  }, (error) => {
     console.error("Ticker Snapshot Error:", error);
     callback([{
       id: "error-doc",
       tenantId: tenantId,
       type: "ticker",
-      text: "ERROR: " + error.message,
+      text: "ERROR: " + (error as Error).message,
       priority: "emergency",
       status: "active",
       createdAt: new Date().toISOString()
@@ -222,7 +222,7 @@ export function subscribeToVoiceAnnouncements(
     const sorted = announcements.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     
     callback(sorted);
-  }, (error: any) => {
+  }, (error) => {
     console.error("Voice Snapshot Error:", error);
   });
 }

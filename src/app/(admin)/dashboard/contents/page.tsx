@@ -163,7 +163,7 @@ export default function ContentsPage() {
         await updateContent(editingId, contentData);
       } else {
         contentData.order = contents.length;
-        await addContent(targetTenant, role || "Viewer", contentData);
+        await addContent(targetTenant, role || "Viewer", contentData as Omit<Content, "id" | "createdAt" | "tenantId">);
       }
       
       setIsModalOpen(false);
