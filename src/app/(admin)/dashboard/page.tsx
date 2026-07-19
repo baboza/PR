@@ -53,8 +53,8 @@ export default function DashboardOverviewPage() {
 
         // Mix contents and announcements for a unified activity feed
         const mixedActivity = [
-          ...contents.map(c => ({ id: c.id, type: 'content', title: c.title, date: new Date(c.createdAt) })),
-          ...announcements.map(a => ({ id: a.id, type: 'announcement', title: a.text, date: new Date(a.createdAt) }))
+          ...contents.map(c => ({ id: c.id, type: 'content' as const, title: c.title, date: new Date(c.createdAt) })),
+          ...announcements.map(a => ({ id: a.id, type: 'announcement' as const, title: a.text, date: new Date(a.createdAt) }))
         ].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
 
         setRecentActivity(mixedActivity);

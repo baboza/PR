@@ -80,8 +80,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         await signInWithPopup(auth, googleProvider);
       }
-    } catch (error: any) {
-      if (error.code === 'auth/popup-blocked') {
+    } catch (error) {
+      const err = error as { code?: string };
+      if (err.code === 'auth/popup-blocked') {
         console.warn("Popup blocked, falling back to redirect...");
         await signInWithRedirect(auth, googleProvider);
       } else {

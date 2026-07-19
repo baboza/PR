@@ -7,6 +7,7 @@ export interface SystemSettings {
   logoUrl: string | null;
   fallbackMediaUrl: string | null;
   mapImageUrl: string | null;
+  organizationName?: string;
 }
 
 const DEFAULT_SETTINGS: SystemSettings = {
