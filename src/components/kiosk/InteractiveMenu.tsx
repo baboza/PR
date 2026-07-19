@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Users, Map, Newspaper, Info, ChevronRight, Loader2, CalendarDays, MapPin, FileText, Link as LinkIcon } from "lucide-react";
+import { X, Users, Map, Newspaper, ChevronRight, Loader2, CalendarDays, MapPin, FileText, Link as LinkIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getContents, subscribeToContents } from "@/lib/api/contents";
 import { Content } from "@/features/content/schema";
@@ -240,7 +240,7 @@ export function InteractiveMenu({ onClose, screenId }: { onClose: () => void, sc
             <button
               key={item.id}
               onClick={() => {
-                setActiveTab(item.id as any);
+                setActiveTab(item.id as "home" | "news" | "executives" | "map" | "schedule" | "info");
                 setSelectedNews(null);
                 logAnalyticsEvent(DEMO_TENANT_ID, screenId, "MENU_CLICK", item.id);
               }}

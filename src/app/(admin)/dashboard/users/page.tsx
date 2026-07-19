@@ -7,7 +7,7 @@ import { UserProfile } from "@/features/user/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, X, Loader2, Plus, Edit2, Trash2, UserCircle } from "lucide-react";
+import { X, Loader2, Plus, Edit2, Trash2, UserCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function UsersPage() {
@@ -241,7 +241,7 @@ export default function UsersPage() {
                     <select
                       id="role"
                       value={role}
-                      onChange={(e) => setRole(e.target.value as any)}
+                      onChange={(e) => setRole(e.target.value as UserProfile["role"])}
                       className="w-full flex h-10 rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-white"
                       required
                     >

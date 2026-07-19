@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Building2, Plus, Users, UserCircle, Loader2 } from "lucide-react";
+import { Building2, Users, UserCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useSettings } from "@/components/providers/SettingsProvider";

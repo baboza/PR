@@ -122,9 +122,9 @@ export default function AnnouncementsPage() {
         };
         
         await audio.play();
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to play test TTS", err);
-        alert(`เกิดข้อผิดพลาดจากเซิร์ฟเวอร์: ${err.message}`);
+        alert(`เกิดข้อผิดพลาดจากเซิร์ฟเวอร์: ${(err as Error).message}`);
       }
     };
 
@@ -167,7 +167,7 @@ export default function AnnouncementsPage() {
                 <label className="text-sm font-medium text-slate-300">Priority</label>
                 <select 
                   value={priority}
-                  onChange={e => setPriority(e.target.value as any)}
+                  onChange={e => setPriority(e.target.value as "normal" | "emergency")}
                   className="w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="normal">Normal</option>
@@ -233,7 +233,7 @@ export default function AnnouncementsPage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      onClick={() => handleResend(item.text, item.priority as any, item.playbackRate || 1.0)}
+                      onClick={() => handleResend(item.text, item.priority as "normal" | "emergency", item.playbackRate || 1.0)}
                       disabled={isSubmitting}
                       className="mt-2 h-7 text-xs bg-transparent border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
                     >
