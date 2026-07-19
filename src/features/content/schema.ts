@@ -11,6 +11,8 @@ export const contentSchema = z.object({
   eventDate: z.string().optional(),
   tags: z.array(z.string()),
   order: z.number().optional(),
+  approvalStatus: z.enum(["pending", "approved", "rejected"]).optional(),
+  createdBy: z.string().optional(),
   createdAt: z.string(),
 });
 
@@ -24,6 +26,8 @@ export const mockContents: Content[] = [
     url: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=500&q=80",
     duration: 10,
     tags: ["PR", "Event"],
+    approvalStatus: "approved",
+    createdBy: "System Admin",
     createdAt: new Date().toISOString(),
   },
   {
@@ -33,6 +37,8 @@ export const mockContents: Content[] = [
     url: "https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=500&q=80",
     duration: 120,
     tags: ["Executive", "Announcement"],
+    approvalStatus: "approved",
+    createdBy: "System Admin",
     createdAt: new Date(Date.now() - 86400000).toISOString(),
   },
   {
@@ -42,6 +48,8 @@ export const mockContents: Content[] = [
     url: "https://images.unsplash.com/photo-1577083552431-6e5fd01988ec?w=500&q=80",
     duration: 15,
     tags: ["Information"],
+    approvalStatus: "approved",
+    createdBy: "System Admin",
     createdAt: new Date(Date.now() - 172800000).toISOString(),
   }
 ];

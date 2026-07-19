@@ -97,6 +97,7 @@ export function VoicePlayer({ tenantId, screenId }: { tenantId: string, screenId
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
+        audio.playbackRate = announcement.playbackRate || 1.0;
         
         audio.onended = async () => {
           URL.revokeObjectURL(url);

@@ -15,6 +15,7 @@ export default function AnnouncementsPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [text, setText] = useState("");
   const [priority, setPriority] = useState<"normal"|"emergency">("normal");
+  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadData = async () => {
@@ -33,22 +34,24 @@ export default function AnnouncementsPage() {
     await sendAnnouncement(text, priority);
   };
 
-  const handleResend = async (resendText: string, resendPriority: "normal"|"emergency") => {
+  const handleResend = async (resendText: string, resendPriority: "normal"|"emergency", resendPlaybackRate: number) => {
     // Optionally set it to the form so user sees it
     setText(resendText);
     setPriority(resendPriority);
-    await sendAnnouncement(resendText, resendPriority);
+    setPlaybackRate(resendPlaybackRate);
+    await sendAnnouncement(resendText, resendPriority, resendPlaybackRate);
   };
 
-  const sendAnnouncement = async (announcementText: string, announcementPriority: "normal"|"emergency") => {
+  const sendAnnouncement = async (announcementText: string, announcementPriority: "normal"|"emergency", rate: number = 1.0) => {
     const targetTenant = tenantId || "t-msu-music";
     if (!announcementText.trim()) return;
     
     setIsSubmitting(true);
     try {
-      await addVoiceAnnouncement(targetTenant, { text: announcementText, priority: announcementPriority, targetScreenId: "" });
+      await addVoiceAnnouncement(targetTenant, { text: announcementText, priority: announcementPriority, targetScreenId: "", playbackRate: rate });
       setText("");
       setPriority("normal");
+      setPlaybackRate(1.0);
       await loadData();
     } catch (error) {
       alert("Failed to send announcement.");
@@ -103,6 +106,7 @@ export default function AnnouncementsPage() {
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
+        audio.playbackRate = playbackRate;
         
         audio.onended = () => {
           URL.revokeObjectURL(url);
@@ -170,6 +174,25 @@ export default function AnnouncementsPage() {
                   <option value="emergency">Emergency (Interrupts instantly)</option>
                 </select>
               </div>
+              <div className="space-y-2 pb-2">
+                <div className="flex justify-between items-center">
+                  <label className="text-sm font-medium text-slate-300">Speech Speed</label>
+                  <span className="text-xs text-brand-400 font-mono bg-brand-500/10 px-2 py-0.5 rounded">{playbackRate.toFixed(1)}x</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="0.5" 
+                  max="2.0" 
+                  step="0.1" 
+                  value={playbackRate} 
+                  onChange={(e) => setPlaybackRate(parseFloat(e.target.value))}
+                  className="w-full accent-brand-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-slate-500 px-1">
+                  <span>Slow (0.5x)</span>
+                  <span>Fast (2.0x)</span>
+                </div>
+              </div>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" onClick={handleTestVoice} className="w-1/3 bg-slate-900 border-slate-700 text-slate-300 hover:text-white">
                   <Play className="mr-2 h-4 w-4" /> Test Local
@@ -193,7 +216,12 @@ export default function AnnouncementsPage() {
                 <div key={item.id} className="flex justify-between items-start p-4 rounded-lg bg-slate-950/50 border border-slate-800">
                   <div className="space-y-1">
                     <p className="text-slate-200">{item.text}</p>
-                    <p className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString()}</p>
+                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                      <span>{new Date(item.createdAt).toLocaleString()}</span>
+                      {item.playbackRate && item.playbackRate !== 1.0 && (
+                        <span className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-400 border border-slate-700">Speed: {item.playbackRate}x</span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <Badge variant={item.priority === 'emergency' ? 'destructive' : 'secondary'} className={item.priority === 'emergency' ? 'bg-red-500/20 text-red-500' : 'bg-blue-500/20 text-blue-400'}>
@@ -205,7 +233,7 @@ export default function AnnouncementsPage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      onClick={() => handleResend(item.text, item.priority as any)}
+                      onClick={() => handleResend(item.text, item.priority as any, item.playbackRate || 1.0)}
                       disabled={isSubmitting}
                       className="mt-2 h-7 text-xs bg-transparent border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
                     >

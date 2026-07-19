@@ -8,6 +8,7 @@ export const announcementSchema = z.object({
   priority: z.enum(["normal", "emergency"]),
   status: z.enum(["queued", "played", "cancelled", "active", "inactive"]),
   targetScreenId: z.string().optional(), // If empty, broadcasts to all screens
+  playbackRate: z.number().optional(), // Audio speed multiplier (e.g. 1.0, 1.25, 1.5)
   createdAt: z.string(),
 });
 

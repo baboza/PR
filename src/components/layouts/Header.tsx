@@ -37,11 +37,27 @@ export function Header() {
           <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-slate-800" aria-hidden="true" />
 
           <div className="flex items-center gap-4">
-            <span className="hidden lg:flex lg:items-center">
-              <span className="text-sm font-medium leading-6 text-slate-200" aria-hidden="true">
-                {user?.email || "Admin User"}
-              </span>
-            </span>
+            <div className="hidden lg:flex lg:items-center lg:gap-3">
+              {user?.photoURL ? (
+                <img 
+                  src={user.photoURL} 
+                  alt="Profile" 
+                  className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-2 ring-slate-800"
+                />
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 ring-2 ring-slate-800">
+                  <UserCircle className="h-5 w-5 text-slate-400" />
+                </div>
+              )}
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold leading-5 text-slate-200" aria-hidden="true">
+                  {user?.displayName || "Admin User"}
+                </span>
+                <span className="text-xs font-medium leading-4 text-slate-400" aria-hidden="true">
+                  {user?.email || ""}
+                </span>
+              </div>
+            </div>
             <Button variant="ghost" size="sm" onClick={handleLogout} className="text-slate-400 hover:text-red-400 hover:bg-red-400/10 transition-colors">
               <LogOut className="h-4 w-4 mr-2" />
               Logout

@@ -7,7 +7,7 @@ import { UserProfile } from "@/features/user/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, X, Loader2, Plus, Edit2, Trash2 } from "lucide-react";
+import { Users, X, Loader2, Plus, Edit2, Trash2, UserCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function UsersPage() {
@@ -160,9 +160,18 @@ export default function UsersPage() {
             <tbody className="divide-y divide-slate-800/50">
               {users.map((u) => (
                 <tr key={u.id} className="hover:bg-slate-800/20 transition-colors">
-                  <td className="p-4">
-                    <div className="font-medium text-white">{u.displayName || "No Name"}</div>
-                    <div className="text-sm text-slate-500">{u.email}</div>
+                  <td className="p-4 flex items-center gap-3">
+                    {u.photoURL ? (
+                      <img src={u.photoURL} alt="" className="w-10 h-10 rounded-full bg-slate-800 object-cover ring-2 ring-slate-800" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center ring-2 ring-slate-800">
+                        <UserCircle className="w-6 h-6 text-slate-400" />
+                      </div>
+                    )}
+                    <div>
+                      <div className="font-medium text-white">{u.displayName || "No Name"}</div>
+                      <div className="text-sm text-slate-500">{u.email}</div>
+                    </div>
                   </td>
                   <td className="p-4">
                     <span className="inline-block px-2.5 py-1 bg-slate-800 text-slate-300 text-xs rounded-lg border border-slate-700">

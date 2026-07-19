@@ -12,6 +12,7 @@ export async function addVoiceAnnouncement(tenantId: string, data: Omit<Announce
       type: "voice",
       tenantId,
       status: "queued",
+      playbackRate: data.playbackRate || 1.0,
       createdAt: new Date().toISOString(),
     });
     return docRef.id;
@@ -59,6 +60,7 @@ export async function getVoiceAnnouncements(tenantId: string): Promise<Announcem
         priority: data.priority,
         status: data.status,
         targetScreenId: data.targetScreenId,
+        playbackRate: data.playbackRate || 1.0,
         createdAt: (typeof data.createdAt?.toDate === "function" ? data.createdAt.toDate().toISOString() : data.createdAt) || new Date().toISOString(),
       } as Announcement;
     });
@@ -92,6 +94,7 @@ export async function getTickerAnnouncements(tenantId: string): Promise<Announce
         priority: data.priority,
         status: data.status,
         targetScreenId: data.targetScreenId,
+        playbackRate: data.playbackRate || 1.0,
         createdAt: (typeof data.createdAt?.toDate === "function" ? data.createdAt.toDate().toISOString() : data.createdAt) || new Date().toISOString(),
       } as Announcement;
     });
@@ -163,6 +166,7 @@ export function subscribeToActiveTickerAnnouncements(
         priority: data.priority,
         status: data.status,
         targetScreenId: data.targetScreenId,
+        playbackRate: data.playbackRate || 1.0,
         createdAt: (typeof data.createdAt?.toDate === "function" ? data.createdAt.toDate().toISOString() : data.createdAt) || new Date().toISOString(),
       } as Announcement;
     });
@@ -209,6 +213,7 @@ export function subscribeToVoiceAnnouncements(
         priority: data.priority,
         status: data.status,
         targetScreenId: data.targetScreenId,
+        playbackRate: data.playbackRate || 1.0,
         createdAt: (typeof data.createdAt?.toDate === "function" ? data.createdAt.toDate().toISOString() : data.createdAt) || new Date().toISOString(),
       } as Announcement;
     });

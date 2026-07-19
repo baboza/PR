@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useSettings } from "@/components/providers/SettingsProvider";
 import { logAnalyticsEvent } from "@/lib/api/analytics";
+import { QRCodeSVG } from "qrcode.react";
 
 // Helper function to convert standard URLs to embeddable iframe URLs
 function getEmbedUrl(url: string): string {
@@ -72,6 +73,7 @@ export function SignagePlayer({ screenId }: { screenId: string }) {
         // Filter out items that are strictly for interactive menu (like news articles if we separate them)
         // For now, play everything that is image or video AND has showOnSlide !== false
         const playable = data.filter(c => {
+          if (c.approvalStatus !== "approved") return false;
           if (c.showOnSlide === false) return false;
           if (c.eventDate && c.eventDate < todayString) return false;
           return c.type === "image" || c.type === "poster" || c.type === "video" || c.type === "news" || c.type === "embed";
@@ -187,34 +189,32 @@ export function SignagePlayer({ screenId }: { screenId: string }) {
             />
           )}
 
-          {/* News Overlay */}
-          {currentContent.type === "news" && currentContent.textBody && (
+          {/* News Overlay removed per user request to not block poster */}
+
+          {/* QR Code Mobile Handoff */}
+          {(currentContent.type === "news" || currentContent.type === "poster" || currentContent.type === "image") && (
             <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              transition={{ delay: 0.5, duration: 0.8, ease: "easeOut" }}
-              className="absolute bottom-12 left-12 max-w-3xl bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 1, duration: 0.5 }}
+              className="absolute bottom-8 left-8 z-40 bg-slate-900/80 backdrop-blur-md p-3 rounded-2xl border border-white/20 shadow-2xl flex items-center gap-4"
             >
-              <div className="text-brand-400 font-bold uppercase tracking-widest text-sm mb-3">News & Announcement</div>
-              <h2 className="text-4xl font-bold text-white mb-4 leading-tight">{currentContent.title}</h2>
-              <p className="text-xl text-slate-200 line-clamp-4 leading-relaxed">{currentContent.textBody}</p>
+              <div className="bg-white p-1.5 rounded-xl shrink-0">
+                <QRCodeSVG 
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/p/content/${currentContent.id}` : ''} 
+                  size={64} 
+                />
+              </div>
+              <div className="pr-2">
+                <div className="text-xs font-bold text-brand-400 uppercase tracking-wider mb-0.5">Mobile Handoff</div>
+                <div className="text-sm font-medium text-white leading-tight max-w-[120px]">Scan to read on your phone</div>
+              </div>
             </motion.div>
           )}
         </motion.div>
       </AnimatePresence>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2, duration: 1 }}
-        className="absolute bottom-8 right-8 z-50 pointer-events-none"
-      >
-        <div className="flex items-center gap-3 bg-brand-500/20 backdrop-blur-md border border-brand-500/30 rounded-full px-6 py-3 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-          <div className="w-2 h-2 rounded-full bg-brand-400 animate-ping" />
-          <span className="text-brand-100 font-medium tracking-wide animate-pulse">Tap Screen to Interact</span>
-        </div>
-      </motion.div>
+      {/* Tap Screen to Interact removed per user request */}
       
       {/* Progress indicator (Optional, for UX) */}
       <div className="absolute top-0 left-0 h-1 bg-brand-500/50 z-50 transition-all ease-linear" 

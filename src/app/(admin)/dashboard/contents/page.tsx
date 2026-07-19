@@ -12,7 +12,7 @@ import { UploadCloud, X, Loader2, Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function ContentsPage() {
-  const { tenantId } = useAuth();
+  const { tenantId, role, user } = useAuth();
   const [contents, setContents] = useState<Content[]>(mockContents);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -109,6 +109,16 @@ export default function ContentsPage() {
     }
   };
 
+  const handleStatusChange = async (id: string, status: "approved" | "rejected") => {
+    try {
+      await updateContent(id, { approvalStatus: status });
+      setContents(contents.map(c => c.id === id ? { ...c, approvalStatus: status } : c));
+    } catch (error) {
+      console.error("Failed to change status", error);
+      alert("Failed to update status.");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetTenant = tenantId || "t-msu-music";
@@ -132,6 +142,7 @@ export default function ContentsPage() {
         duration: parseInt(duration),
         showOnSlide,
         tags: type === "news" ? ["News"] : ["Uploaded"],
+        createdBy: user?.displayName || user?.email || "Unknown User",
       };
 
       if (fileUrl) {
@@ -152,7 +163,7 @@ export default function ContentsPage() {
         await updateContent(editingId, contentData);
       } else {
         contentData.order = contents.length;
-        await addContent(targetTenant, contentData);
+        await addContent(targetTenant, role || "Viewer", contentData);
       }
       
       setIsModalOpen(false);
@@ -186,6 +197,8 @@ export default function ContentsPage() {
         onEdit={openEditModal}
         onDelete={confirmDelete}
         onReorder={handleReorder}
+        onStatusChange={handleStatusChange}
+        role={role}
       />
 
       {/* Delete Confirmation Modal */}

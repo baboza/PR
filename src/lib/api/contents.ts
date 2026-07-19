@@ -10,12 +10,14 @@ export async function uploadContentFile(tenantId: string, file: File): Promise<s
   return await getDownloadURL(snapshot.ref);
 }
 
-export async function addContent(tenantId: string, data: Omit<Content, "id" | "createdAt" | "tenantId">) {
+export async function addContent(tenantId: string, role: string, data: Omit<Content, "id" | "createdAt" | "tenantId">) {
   try {
     const contentsRef = collection(db, "contents");
+    const approvalStatus = role === "Editor" ? "pending" : "approved";
     const docRef = await addDoc(contentsRef, {
       ...data,
       tenantId,
+      approvalStatus,
       createdAt: Timestamp.now(),
     });
     return docRef.id;
@@ -52,6 +54,8 @@ export async function getContents(tenantId: string): Promise<Content[]> {
         tags: data.tags || [],
         order: data.order,
         textBody: data.textBody,
+        approvalStatus: data.approvalStatus || "approved", // default legacy to approved
+        createdBy: data.createdBy,
         createdAt: createdAtStr,
       } as Content;
     });
@@ -88,6 +92,8 @@ export function subscribeToContents(tenantId: string, callback: (contents: Conte
         tags: data.tags || [],
         order: data.order,
         textBody: data.textBody,
+        approvalStatus: data.approvalStatus || "approved",
+        createdBy: data.createdBy,
         createdAt: createdAtStr,
       } as Content;
       });
@@ -119,5 +125,34 @@ export async function deleteContent(id: string) {
   } catch (error) {
     console.error("Error deleting content: ", error);
     throw error;
+  }
+}
+
+import { getDoc } from "firebase/firestore";
+
+export async function getContentById(id: string): Promise<Content | null> {
+  try {
+    const docRef = doc(db, "contents", id);
+    const docSnap = await getDoc(docRef);
+    if (!docSnap.exists()) return null;
+    const data = docSnap.data();
+    return {
+      id: docSnap.id,
+      title: data.title,
+      type: data.type,
+      url: data.url,
+      duration: data.duration,
+      showOnSlide: data.showOnSlide !== undefined ? data.showOnSlide : true,
+      eventDate: data.eventDate,
+      tags: data.tags || [],
+      order: data.order,
+      textBody: data.textBody,
+      approvalStatus: data.approvalStatus || "approved",
+      createdBy: data.createdBy,
+      createdAt: data.createdAt ? new Date(data.createdAt.seconds ? data.createdAt.seconds * 1000 : data.createdAt).toISOString() : new Date().toISOString(),
+    } as Content;
+  } catch (error) {
+    console.error("Error getting content by id: ", error);
+    return null;
   }
 }

@@ -29,6 +29,7 @@ export async function getUsers(): Promise<UserProfile[]> {
       role: data.role,
       tenantId: data.tenantId,
       status: data.status,
+      photoURL: data.photoURL,
       createdAt: data.createdAt || new Date().toISOString(),
       updatedAt: data.updatedAt || new Date().toISOString(),
     } as UserProfile;

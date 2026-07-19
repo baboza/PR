@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { auth, googleProvider, signInWithPopup, signOut as firebaseSignOut } from "@/lib/firebase/client";
-import { getUserByEmail } from "@/lib/api/users";
+import { auth, googleProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut as firebaseSignOut } from "@/lib/firebase/client";
+import { getUserByEmail, updateUser } from "@/lib/api/users";
 
 interface AuthContextType {
   user: User | null;
@@ -39,6 +39,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (dbUser && dbUser.status === "active") {
             setTenantId(dbUser.tenantId || null);
             setRole(dbUser.role);
+
+            // Sync profile picture from Google if it changed or is missing
+            if (currentUser.photoURL && currentUser.photoURL !== dbUser.photoURL) {
+              await updateUser(dbUser.id, { photoURL: currentUser.photoURL });
+            }
           } else if (currentUser.email === "jirawat.s@msu.ac.th") {
             // Hardcode fallback admin mapping
             setTenantId("t-msu-music");
@@ -59,15 +64,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    // Check for redirect result in case of mobile login
+    getRedirectResult(auth).catch((error) => {
+      console.error("Redirect sign-in error:", error);
+    });
+
     return () => unsubscribe();
   }, []);
 
   const signInWithGoogle = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error("Google Sign-In Error", error);
-      throw error;
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) {
+        await signInWithRedirect(auth, googleProvider);
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
+    } catch (error: any) {
+      if (error.code === 'auth/popup-blocked') {
+        console.warn("Popup blocked, falling back to redirect...");
+        await signInWithRedirect(auth, googleProvider);
+      } else {
+        console.error("Google Sign-In Error", error);
+        throw error;
+      }
     }
   };
 

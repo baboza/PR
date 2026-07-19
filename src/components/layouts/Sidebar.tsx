@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSettings } from "@/components/providers/SettingsProvider";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
 import { 
   LayoutDashboard, 
@@ -16,7 +17,8 @@ import {
   UserRoundSearch,
   Map,
   CalendarDays,
-  Users
+  Users,
+  Link as LinkIcon
 } from "lucide-react";
 
 const navigation = [
@@ -26,6 +28,7 @@ const navigation = [
   { name: "Directory", href: "/dashboard/directory", icon: UserRoundSearch },
   { name: "Campus Map", href: "/dashboard/map", icon: Map },
   { name: "Schedules", href: "/dashboard/schedule", icon: CalendarDays },
+  { name: "E-Services", href: "/dashboard/eservices", icon: LinkIcon },
   { name: "Voice Broadcasts", href: "/dashboard/announcements", icon: Megaphone },
   { name: "Ticker Tape", href: "/dashboard/ticker", icon: Type },
   { name: "Users", href: "/dashboard/users", icon: Users },
@@ -37,6 +40,33 @@ const navigation = [
 export function Sidebar() {
   const pathname = usePathname();
   const { settings } = useSettings();
+  const { role } = useAuth(); // Import useAuth to get current role
+
+  // Define allowed routes for different roles
+  const getVisibleNavigation = () => {
+    return navigation.filter((item) => {
+      // System Admin sees everything
+      if (role === "System_Admin") return true;
+      
+      // Tenant Admin sees most things, maybe restrict some global settings if needed, but usually sees all
+      if (role === "Tenant_Admin") return true;
+
+      // Editor restricted from system management, sees only Dashboard and Contents
+      if (role === "Editor") {
+        return ["Dashboard", "Contents"].includes(item.name);
+      }
+
+      // Viewer only sees read-only dashboards
+      if (role === "Viewer") {
+        return ["Dashboard", "Analytics", "Screens"].includes(item.name);
+      }
+
+      // Default fallback (e.g. Guest)
+      return item.name === "Dashboard";
+    });
+  };
+
+  const visibleNav = getVisibleNavigation();
 
   return (
     <div className="hidden border-r border-slate-800 bg-slate-900/50 md:block md:w-64 lg:w-72 flex-col">
@@ -50,7 +80,7 @@ export function Sidebar() {
       </div>
       <div className="flex-1 overflow-y-auto py-4">
         <nav className="space-y-1 px-4">
-          {navigation.map((item) => {
+          {visibleNav.map((item) => {
             const isActive = item.href === '/dashboard' 
               ? pathname === '/dashboard' 
               : pathname === item.href || pathname.startsWith(`${item.href}/`);

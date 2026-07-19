@@ -3,19 +3,23 @@
 import { Content } from "../schema";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Film, Image as ImageIcon, FileText, Trash2, Edit, GripVertical } from "lucide-react";
+import { Film, Image as ImageIcon, FileText, Trash2, Edit, GripVertical, CheckCircle, XCircle } from "lucide-react";
 import { Reorder } from "framer-motion";
 
 export function ContentList({ 
   contents,
   onEdit,
   onDelete,
-  onReorder
+  onReorder,
+  onStatusChange,
+  role
 }: { 
   contents: Content[];
   onEdit?: (content: Content) => void;
   onDelete?: (id: string) => void;
   onReorder?: (newOrder: Content[]) => void;
+  onStatusChange?: (id: string, status: "approved" | "rejected") => void;
+  role?: string | null;
 }) {
   
   const getIcon = (type: string) => {
@@ -41,6 +45,16 @@ export function ContentList({
               className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" 
               style={{ backgroundImage: `url(${content.url})` }}
             />
+            {content.approvalStatus === "pending" && (
+              <div className="absolute inset-0 bg-yellow-500/20 backdrop-blur-[2px] flex items-center justify-center">
+                <Badge className="bg-yellow-500 text-yellow-950 font-bold border-0">PENDING APPROVAL</Badge>
+              </div>
+            )}
+            {content.approvalStatus === "rejected" && (
+              <div className="absolute inset-0 bg-red-500/20 backdrop-blur-[2px] flex items-center justify-center">
+                <Badge className="bg-red-500 text-white font-bold border-0">REJECTED</Badge>
+              </div>
+            )}
             <div className="absolute top-2 right-2">
               <Badge className="bg-black/60 backdrop-blur-md border-white/10 text-white">
                 {content.duration}s
@@ -65,9 +79,16 @@ export function ContentList({
             </div>
           </CardContent>
           <CardFooter className="p-4 pt-2 flex justify-between items-center border-t border-slate-800/50 mt-2">
-            <span className="text-xs text-slate-500">
-              {new Date(content.createdAt).toLocaleDateString('en-GB')}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-xs text-slate-500">
+                {new Date(content.createdAt).toLocaleDateString('en-GB')}
+              </span>
+              {content.createdBy && (
+                <span className="text-[10px] text-slate-600 mt-0.5 truncate max-w-[100px]" title={content.createdBy}>
+                  by {content.createdBy}
+                </span>
+              )}
+            </div>
             <div className="flex gap-2">
               {onEdit && (
                 <button 
@@ -86,6 +107,24 @@ export function ContentList({
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
+              )}
+              {(role === "System_Admin" || role === "Tenant_Admin") && content.approvalStatus === "pending" && onStatusChange && (
+                <>
+                  <button 
+                    onClick={() => onStatusChange(content.id, "approved")}
+                    className="text-slate-400 hover:text-emerald-400 transition-colors p-1"
+                    title="Approve"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                  </button>
+                  <button 
+                    onClick={() => onStatusChange(content.id, "rejected")}
+                    className="text-slate-400 hover:text-red-400 transition-colors p-1"
+                    title="Reject"
+                  >
+                    <XCircle className="w-4 h-4" />
+                  </button>
+                </>
               )}
               {onReorder && (
                 <div className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 p-1" title="Drag to reorder">
