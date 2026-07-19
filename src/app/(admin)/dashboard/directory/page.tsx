@@ -99,7 +99,7 @@ export default function DirectoryPage() {
       const finalDepartments = departments.length > 0 ? departments : ["อื่นๆ"];
 
       if (editingId) {
-        const updateData: any = { name, nameEn, position, positionEn, cvUrl, departments: finalDepartments };
+        const updateData: Partial<DirectoryMember> = { name, nameEn, position, positionEn, cvUrl, departments: finalDepartments };
         if (imageUrl) updateData.imageUrl = imageUrl;
         await updateDirectoryMember(editingId, updateData);
       } else {

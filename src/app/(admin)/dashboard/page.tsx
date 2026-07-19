@@ -20,7 +20,8 @@ export default function DashboardOverviewPage() {
   });
 
   const [loading, setLoading] = useState(true);
-  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  type ActivityItem = { id: string, type: 'content' | 'announcement', title: string, date: Date };
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
     const loadStats = async () => {

@@ -39,7 +39,7 @@ export function VoicePlayer({ tenantId, screenId }: { tenantId: string, screenId
   const playChime = () => {
     return new Promise<void>((resolve) => {
       try {
-        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+        const AudioContext = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext;
         if (!AudioContext) {
           resolve();
           return;
