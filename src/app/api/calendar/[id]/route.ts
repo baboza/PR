@@ -62,8 +62,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         "Content-Disposition": `attachment; filename="event-${event.id}.ics"`,
       }
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Calendar API Error:", error);
-    return new NextResponse(`Failed to generate calendar: ${error.message || error}`, { status: 500 });
+    return new NextResponse(`Failed to generate calendar: ${(error as Error).message || error}`, { status: 500 });
   }
 }

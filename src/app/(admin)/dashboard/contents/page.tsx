@@ -58,7 +58,7 @@ export default function ContentsPage() {
   const openEditModal = (content: Content) => {
     setEditingId(content.id);
     setTitle(content.title);
-    setType(content.type as any);
+    setType(content.type as "image"|"video"|"news"|"poster"|"embed");
     setDuration(content.duration?.toString() || "10");
     setTextBody(content.textBody || "");
     setShowOnSlide(content.showOnSlide !== undefined ? content.showOnSlide : true);
@@ -136,7 +136,7 @@ export default function ContentsPage() {
         fileUrl = await uploadContentFile(targetTenant, file);
       }
       
-      const contentData: any = {
+      const contentData: Partial<Content> = {
         title,
         type,
         duration: parseInt(duration),
@@ -254,7 +254,7 @@ export default function ContentsPage() {
                     <select 
                       id="type" 
                       value={type} 
-                      onChange={e => setType(e.target.value as any)} 
+                      onChange={e => setType(e.target.value as "image"|"video"|"news"|"poster"|"embed")} 
                       className="flex h-10 w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                     >
                       <option value="poster">Poster (Image)</option>

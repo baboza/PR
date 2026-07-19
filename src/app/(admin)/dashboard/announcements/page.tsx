@@ -69,7 +69,7 @@ export default function AnnouncementsPage() {
 
     // Play chime
     try {
-      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContext = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext;
       if (AudioContext) {
         const ctx = new AudioContext();
         const playNote = (freq: number, startTime: number) => {
